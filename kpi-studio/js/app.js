@@ -14,7 +14,6 @@ function setHTML(el, html) {
 
 var $ = function (id) { return document.getElementById(id); };
 var esc = Charts.esc, fmt = Charts.fmt;
-var FREE_LIMITS = { maxRows: 2000, maxMonths: 3 };
 var MAP_KEY = "kpistudio.mapping", TPL_KEY = "kpistudio.templates", LANG_KEY = "kpistudio.lang";
 var MAX_FILE_BYTES = 100 * 1024 * 1024;
 
@@ -27,7 +26,7 @@ var lic = KSLicense.create({
 var S = {
   lang: "en", name: "", buf: null, isXlsx: false, table: null, map: null, fmt: "auto",
   fixes: { dedupe: true, labels: true, los: true, wait: true, sat: true },
-  prep: null, edition: "free", f: { dept: "All", from: "", to: "", metric: "encounters" }, panel: "load"
+  prep: null, edition: "checking", f: { dept: "All", from: "", to: "", metric: "encounters" }, panel: "load"
 };
 var t = I18N.make("en");
 
@@ -51,27 +50,51 @@ function setLang(l) {
   if (S.table) renderAll();
 }
 
-/* ---------- edition ---------- */
+/* ---------- edition and gate (DEC-040: Pro-only; no licence and no active trial = gate screen) ---------- */
 function editionLabel() {
   if (S.edition === "pro") return t("badge.pro");
   if (S.edition === "trial") return t("badge.trial", { n: lic.trialStatus().daysLeft });
-  return t("badge.free");
+  return t("badge.none");
 }
 function updateBadge() {
   var b = $("edition-badge");
-  b.textContent = editionLabel();
+  b.textContent = S.edition === "checking" ? "" : editionLabel();
   b.className = "badge" + (S.edition === "pro" ? " pro" : S.edition === "trial" ? " trial" : "");
+  var url = KSLicense.purchaseUrl();
+  $("badge-buy").hidden = S.edition !== "trial" || !url;
+  if (url) $("badge-buy").href = url;
 }
-function isPro() { return S.edition !== "free"; }
+function isPro() { return S.edition === "pro" || S.edition === "trial"; }
+function updateGate() {
+  var gated = S.edition === "none", ts = lic.trialStatus(), url = KSLicense.purchaseUrl();
+  $("panel-gate").hidden = !gated;
+  $("steps").hidden = !isPro();
+  $("btn-gate-trial").hidden = ts.started;
+  $("gate-note").hidden = ts.started;
+  $("gate-ended").hidden = !(ts.started && !ts.active);
+  $("gate-buy").hidden = !url;
+  if (url) $("gate-buy").href = url;
+  $("btn-sample").hidden = S.edition !== "trial";
+  $("sample-note").hidden = S.edition !== "trial";
+  if (gated) {
+    ["load", "map", "quality", "dash", "report"].forEach(function (p) { $("panel-" + p).hidden = true; });
+    S.table = null; S.prep = null; S.buf = null; enableTabs(false);   // locked: drop any loaded data from memory
+    setHTML($("print-report"), "");
+  } else if (S.panel && $("panel-" + S.panel).hidden) showPanel(S.table ? S.panel : "load");
+}
+var checking = false;
 async function refreshEdition() {
+  if (checking) return;
+  checking = true;
   var before = S.edition;
-  try { S.edition = await lic.edition(); } catch (e) { S.edition = "free"; }
-  if (before !== S.edition) { S.f.from = ""; S.f.to = ""; }   // show the full available range after an edition change
+  try { S.edition = await lic.edition(); } catch (e) { S.edition = "none"; }
+  checking = false;
   updateBadge();
+  if (before === S.edition && S.edition !== "none") return;   // unchanged (re-check on focus): leave the screen alone; the gate is always refreshed
+  updateGate();
   if (S.table) recompute();
   renderTemplates();
 }
-
 /* ---------- panels ---------- */
 function showPanel(name) {
   S.panel = name;
@@ -109,6 +132,7 @@ async function loadFile(file) {
 }
 
 function acceptTable(table, name) {
+  if (!isPro()) return;   // locked (e.g. licence refunded while a file was still being read)
   if (!table.headers.length || !table.rows.length) { setStatus(t("load.err.empty"), true); return; }
   S.table = table; S.name = name;
   S.fixes = { dedupe: true, labels: true, los: true, wait: true, sat: true };
@@ -170,7 +194,7 @@ function updateMapWarn() {
 /* ---------- pipeline ---------- */
 function recompute() {
   if (!S.table) return;
-  S.prep = KPI.prepare(S.table, S.map, { fixes: S.fixes, dateFormat: S.fmt, limits: isPro() ? null : FREE_LIMITS });
+  S.prep = KPI.prepare(S.table, S.map, { fixes: S.fixes, dateFormat: S.fmt });
   renderQuality();
   renderDash();
   updateMapWarn();
@@ -197,9 +221,6 @@ function renderQuality() {
     cb.addEventListener("change", function () { S.fixes[cb.getAttribute("data-fix")] = cb.checked; var id = cb.id; recompute(); var again = $(id); if (again) again.focus(); });
   });
   if (focusId && $(focusId) && focusId.indexOf("fx-") === 0) $(focusId).focus();
-  var L = P.meta.limit;
-  $("q-limit").hidden = !L.limited;
-  if (L.limited) $("q-limit").textContent = t("q.limit", { m: FREE_LIMITS.maxMonths, r: FREE_LIMITS.maxRows.toLocaleString("en-US"), hm: L.hiddenMonths, hr: L.hiddenRows.toLocaleString("en-US") });
 }
 
 /* ---------- dashboard ---------- */
@@ -274,9 +295,6 @@ function renderDash() {
   var def = metricDef(S.f.metric) || metricDef("encounters");
   var recs = KPI.filterRecs(P.records, { dept: S.f.dept, from: S.f.from, to: S.f.to });
   $("d-empty").hidden = recs.length > 0;
-  var L = P.meta.limit, showLimit = !isPro() && L.limited;
-  $("d-limit").hidden = !showLimit;
-  if (showLimit) $("d-limit-text").textContent = t("d.limit", { hm: L.hiddenMonths, hr: L.hiddenRows.toLocaleString("en-US") });
   setHTML($("tiles"), tilesHtml(recs));
 
   // trend
@@ -323,8 +341,7 @@ function periodText() {
 function buildReport() {
   var P = S.prep, sec = sectionsOn(), def = metricDef(S.f.metric) || metricDef("encounters"), label = t("m." + def.id);
   var recs = KPI.filterRecs(P.records, { dept: S.f.dept, from: S.f.from, to: S.f.to });
-  var free = !isPro(), h = "";
-  if (free) h += '<div class="wm" aria-hidden="true"><span>' + esc(t("r.watermark")) + "</span></div>";
+  var h = "";
   h += "<h1>" + esc($("r-title").value || t("r.defaultTitle")) + "</h1>";
   var meta = [];
   if ($("r-org").value.trim()) meta.push(esc($("r-org").value.trim()));
@@ -332,7 +349,6 @@ function buildReport() {
   if (S.map.dept >= 0) meta.push(esc(t("r.deptLabel")) + ": " + esc(S.f.dept === "All" ? t("d.all") : S.f.dept));
   meta.push(esc(t("r.generated")) + ": " + new Date().toISOString().slice(0, 10));
   h += '<div class="meta">' + meta.join(" &middot; ") + "</div>";
-  if (free) h += '<div class="wmline">' + esc(t("r.watermark")) + "</div>";
   if (sec.tiles) h += '<div class="sec"><div class="tiles">' + tilesHtml(recs) + "</div></div>";
   if (sec.trend && P.months.length) {
     var pts = trendPoints(def);
@@ -353,7 +369,7 @@ function buildReport() {
     h += "</div>";
   }
   var note = $("r-note").value.trim();
-  h += '<div class="disc">' + (note ? "<p>" + esc(note) + "</p>" : "") + "<p><strong>" + esc(t("disclaimer")) + "</strong></p><p>" + esc(t("r.footer")) + (free ? " " + esc(t("r.watermark")) + "." : "") + "</p></div>";
+  h += '<div class="disc">' + (note ? "<p>" + esc(note) + "</p>" : "") + "<p><strong>" + esc(t("disclaimer")) + "</strong></p><p>" + esc(t("r.footer")) + "</p></div>";
   return h;
 }
 function printReport() {
@@ -378,7 +394,6 @@ function downloadCsv() {
 function getTemplates() { var v = store.get(TPL_KEY); return Array.isArray(v) ? v : []; }
 function renderTemplates() {
   var list = getTemplates(), ul = $("tpl-list"), pro = isPro();
-  $("tpl-lock").hidden = pro;
   $("btn-tpl-save").disabled = !pro; $("tpl-name").disabled = !pro;
   setHTML(ul, "");
   if (!list.length) { var li0 = document.createElement("li"); li0.textContent = t("r.tplNone"); ul.appendChild(li0); return; }
@@ -418,9 +433,6 @@ function loadTemplate(i) {
 function openLicence() {
   var d = $("dlg-licence");
   $("l-edition").textContent = t("l.edition", { e: editionLabel() });
-  var ts = lic.trialStatus();
-  $("btn-trial").disabled = ts.started;
-  $("l-trialnote").textContent = ts.started && !ts.active ? t("l.trialUsed") : t("l.trialNote");
   var url = KSLicense.purchaseUrl();
   $("l-buy").hidden = !url;
   if (url) $("l-buy").href = url;
@@ -442,14 +454,14 @@ function init() {
 
   $("btn-lang").addEventListener("click", function () { setLang(S.lang === "ar" ? "en" : "ar"); });
   $("btn-licence").addEventListener("click", openLicence);
-  $("btn-d-upgrade").addEventListener("click", openLicence);
+  // re-check when the tab comes back: catches an expired trial or a refunded licence while the app stays open
+  window.addEventListener("focus", function () { refreshEdition(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshEdition(); });
+  $("btn-gate-key").addEventListener("click", openLicence);
+  $("btn-gate-trial").addEventListener("click", async function () { lic.startTrial(); S.f = { dept: "All", from: "", to: "", metric: "encounters" }; await refreshEdition(); });
   $("btn-dlg-close").addEventListener("click", function () { $("dlg-licence").close(); });
   $("btn-activate").addEventListener("click", activateKey);
   $("btn-remove-lic").addEventListener("click", async function () { lic.remove(); $("l-msg").textContent = t("l.removed"); await refreshEdition(); $("l-edition").textContent = t("l.edition", { e: editionLabel() }); });
-  $("btn-trial").addEventListener("click", async function () {
-    lic.startTrial(); $("l-msg").textContent = t("l.trialStarted"); $("btn-trial").disabled = true;
-    await refreshEdition(); $("l-edition").textContent = t("l.edition", { e: editionLabel() });
-  });
 
   Array.prototype.forEach.call(document.querySelectorAll("#steps button"), function (b) {
     b.addEventListener("click", function () { if (!b.disabled) showPanel(b.getAttribute("data-panel")); });
@@ -495,6 +507,7 @@ function init() {
 
   renderTemplates();
   showPanel("load");
+  $("panel-load").hidden = true; $("steps").hidden = true;   // nothing shown until the edition check finishes (no gate flash for licensed users)
   refreshEdition();
 }
 

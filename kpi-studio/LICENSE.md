@@ -1,10 +1,10 @@
-# Hospital KPI Studio End User Licence Agreement (version 0.1.0, 9 December 2026)
+# Hospital KPI Studio End User Licence Agreement (version 0.1.1, 9 December 2026)
 
-1. **Parties and scope.** This agreement is between you and Raiden Labs ("we"). Contact us through our Gumroad store page: https://hamedgx.gumroad.com/ (or reply to your purchase receipt). It covers Hospital KPI Studio Free and Hospital KPI Studio Pro, as a web page and as a browser extension. By using the software you accept it. If you are a consumer, nothing in this agreement affects your statutory rights.
+1. **Parties and scope.** This agreement is between you and Raiden Labs ("we"). Contact us through our Gumroad store page: https://hamedgx.gumroad.com/ (or reply to your purchase receipt). It covers Hospital KPI Studio Pro, as a web page and as a browser extension. By using the software you accept it. If you are a consumer, nothing in this agreement affects your statutory rights.
 
 2. **Intended use.** The software is for operational and administrative analytics (activity, length of stay, waiting times, no-shows, readmission rates, satisfaction and staffing figures). It is not a medical device and must not be used for diagnosis, treatment, triage or any clinical decision about a patient. Do not load names, ID numbers or other direct identifiers; the software does not need them. You remain responsible for complying with your organisation's data-protection and health-information rules.
 
-3. **Editions.** Free shows up to 2,000 rows from the latest 3 months of data and marks printed reports "Free edition". Pro removes these limits, removes the mark and adds saved report templates. A 7-day Pro trial can be started once per browser. We may change what is in Free in future versions.
+3. **Editions.** There is one paid edition, Pro, with all features and no limits on rows or months. There is no free edition. A 7-day Pro trial (full features, no card needed) can be started once per browser; after it ends the software requires a licence key.
 
 4. **Licence grant.** Subject to this agreement we grant you a non-exclusive, non-transferable licence to use the software for your own personal or internal business purposes. A Pro licence is a one-time purchase for one named user and all 0.x and 1.x versions, on up to 3 browsers or devices used by that person. Keys may not be shared, resold or published. A team needs one licence per user.
 

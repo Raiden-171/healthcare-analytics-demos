@@ -91,7 +91,9 @@ dialog::backdrop{background:rgba(20,30,40,.5)}
   #print-report .chart svg{max-height:230pt}
   #print-report table{font-size:8.5pt}
   #print-report .disc{margin-top:12pt;padding-top:6pt;border-top:1px solid #888;font-size:9pt;color:#222}
-  #print-report .wm{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
-  #print-report .wm span{transform:rotate(-30deg);font-size:64pt;font-weight:800;color:rgba(0,0,0,.09);white-space:nowrap}
-  #print-report .wmline{font-weight:700;color:#7a3300;font-size:9pt}
 }
+
+.gate{max-width:46rem;margin:1.5rem auto;padding:1.5rem}
+.gate .lead{font-size:1.1rem}
+.gate-actions{gap:.75rem;margin:1.25rem 0}
+.gate-actions .btn{padding:.7rem 1.1rem;font-size:1rem}

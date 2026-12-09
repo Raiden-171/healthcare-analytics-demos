@@ -1,4 +1,4 @@
-# Privacy - Hospital KPI Studio v0.1
+# Privacy - Hospital KPI Studio v0.1.1
 
 Plain statement of what the product does with data. This is a technical description, not legal advice, and it makes no certification or compliance claim.
 
@@ -26,7 +26,7 @@ When you enter a licence key, and again at most once every 30 days while Pro is 
 - your licence key,
 - `increment_uses_count=false` (or `true` on first activation).
 
-Nothing else is sent: no file content, no file names, no settings, no device identifiers. The request is sent without cookies and without a referrer. Gumroad, like any server, sees your IP address and handles the request under its own terms and privacy policy. If the product ID is still the placeholder, no request is made at all. The free edition and the 7-day trial make no request.
+Nothing else is sent: no file content, no file names, no settings, no device identifiers. The request is sent without cookies and without a referrer. Gumroad, like any server, sees your IP address and handles the request under its own terms and privacy policy. If the product ID is still the placeholder, no request is made at all. The 7-day trial makes no request.
 
 ## Hosting
 If the web version is hosted on a static host (for example GitHub Pages), that host serves the page files and may log page requests (such as IP address) under its own policy. Your data files are not part of those requests.

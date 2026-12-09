@@ -21,6 +21,7 @@
     </div>
     <div class="top-actions">
       <span id="edition-badge" class="badge" aria-live="polite"></span>
+      <a id="badge-buy" class="btn small secondary" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="l.buy"></a>
       <button id="btn-licence" class="btn secondary" type="button" data-i18n="btn.licence"></button>
       <button id="btn-lang" class="btn secondary" type="button" lang="ar">العربية</button>
     </div>
@@ -38,6 +39,21 @@
   </nav>
 
   <main>
+    <!-- 0 gate: shown when there is no valid licence and no active trial (Pro-only product) -->
+    <section class="panel gate" id="panel-gate" aria-labelledby="gate-title" hidden>
+      <h2 id="gate-title" data-i18n="gate.title"></h2>
+      <p class="lead" data-i18n="gate.what1"></p>
+      <p data-i18n="gate.what2"></p>
+      <p data-i18n="gate.what3"></p>
+      <p id="gate-ended" class="warn" hidden data-i18n="gate.ended"></p>
+      <div class="row gate-actions">
+        <button id="btn-gate-trial" class="btn" type="button" data-i18n="gate.trial"></button>
+        <a id="gate-buy" class="btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-i18n="gate.buy"></a>
+        <button id="btn-gate-key" class="btn secondary" type="button" data-i18n="gate.key"></button>
+      </div>
+      <p id="gate-note" class="hint" data-i18n="gate.trialNote"></p>
+    </section>
+
     <!-- 1 load -->
     <section class="panel" id="panel-load" role="tabpanel" aria-labelledby="tab-load">
       <h2 data-i18n="load.title"></h2>
@@ -50,7 +66,7 @@
         <input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
       </div>
       <p class="hint" data-i18n="load.hint"></p>
-      <p class="hint" data-i18n="load.sampleNote"></p>
+      <p class="hint" id="sample-note" data-i18n="load.sampleNote"></p>
       <p class="hint" data-i18n="load.xlsxNote"></p>
       <div class="row" id="enc-row" hidden>
         <label for="enc" data-i18n="load.encoding"></label>
@@ -97,14 +113,12 @@
       <p class="hint" data-i18n="q.intro"></p>
       <p id="q-summary" class="status"></p>
       <div class="tablewrap" id="q-table"></div>
-      <p id="q-limit" class="warn" hidden></p>
       <div class="row"><button id="btn-q-next" class="btn" type="button" data-i18n="q.view"></button></div>
     </section>
 
     <!-- 4 dashboard -->
     <section class="panel" id="panel-dash" role="tabpanel" aria-labelledby="tab-dash" hidden>
       <h2 data-i18n="d.title"></h2>
-      <div id="d-limit" class="warn" hidden><span id="d-limit-text"></span> <button id="btn-d-upgrade" class="btn small" type="button" data-i18n="btn.upgrade"></button></div>
       <p id="d-nodate" class="hint" hidden data-i18n="d.noDate"></p>
       <div class="controls">
         <label for="f-dept" data-i18n="d.dept"></label><select id="f-dept"></select>
@@ -163,7 +177,6 @@
       <div class="card">
         <h3 data-i18n="r.templates"></h3>
         <p class="hint" data-i18n="r.tplHelp"></p>
-        <p id="tpl-lock" class="warn" hidden data-i18n="r.tplPro"></p>
         <div class="row">
           <label for="tpl-name" data-i18n="r.tplName"></label><input id="tpl-name" type="text" maxlength="60">
           <button id="btn-tpl-save" class="btn secondary" type="button" data-i18n="r.tplSave"></button>
@@ -180,9 +193,6 @@
 <dialog id="dlg-licence" aria-labelledby="dlg-title">
   <h2 id="dlg-title" data-i18n="l.title"></h2>
   <p id="l-edition" class="status"></p>
-  <p data-i18n="l.compare"></p>
-  <div class="row"><button id="btn-trial" class="btn" type="button" data-i18n="l.trialStart"></button></div>
-  <p class="hint" id="l-trialnote" data-i18n="l.trialNote"></p>
   <div class="row">
     <label for="l-key" data-i18n="l.key"></label>
     <input id="l-key" type="text" autocomplete="off" spellcheck="false" maxlength="100">

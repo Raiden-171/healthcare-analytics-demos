@@ -2,7 +2,8 @@
    Same approach as LocaleGuard: POST product_id + license_key + increment_uses_count=false to
    https://api.gumroad.com/v2/licenses/verify. This is the ONLY network call in the product.
    Only the licence key and the product id are sent. Health data, file names and settings are never sent.
-   With the placeholder product id the key check is skipped and Pro stays locked (the trial still works, it is local). */
+   With the placeholder product id the key check is skipped and no licence is accepted (the trial still works, it is local).
+   Pro-only product (DEC-040): no licence and no active trial means the app shows the gate screen. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) { module.exports = api; }
@@ -84,11 +85,11 @@ function create(deps) {
     return trialStatus();
   }
 
-  // edition: "pro" (licence) | "trial" | "free"
+  // edition (DEC-040, Pro-only): "pro" (licence) | "trial" | "none" (locked: show the gate; trialStatus().started tells "ended" from "never started")
   async function edition() {
     if (await hasLicence()) return "pro";
     if (trialStatus().active) return "trial";
-    return "free";
+    return "none";
   }
 
   return { verify: verify, activate: activate, remove: remove, hasLicence: hasLicence, trialStatus: trialStatus, startTrial: startTrial, edition: edition };
