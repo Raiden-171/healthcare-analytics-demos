@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.gumroad.com; base-uri 'none'; form-action 'none'">
+<title>Hospital KPI Studio</title>
+<link rel="icon" href="icons/icon-32.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon-48.png" width="44" height="44" alt="">
+      <div>
+        <h1 data-i18n="app.title">Hospital KPI Studio</h1>
+        <p class="tag" data-i18n="app.tagline"></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="edition-badge" class="badge" aria-live="polite"></span>
+      <button id="btn-licence" class="btn secondary" type="button" data-i18n="btn.licence"></button>
+      <button id="btn-lang" class="btn secondary" type="button" lang="ar">العربية</button>
+    </div>
+  </header>
+
+  <div class="notice privacy" role="note"><span class="ico" aria-hidden="true">&#128274;</span><span data-i18n="privacy.banner"></span></div>
+  <div class="notice disclaimer" role="note"><span class="ico" aria-hidden="true">&#9888;</span><strong data-i18n="disclaimer"></strong></div>
+
+  <nav class="steps" id="steps" role="tablist" data-i18n-aria="nav.aria">
+    <button role="tab" type="button" id="tab-load" data-panel="load" data-i18n="nav.load"></button>
+    <button role="tab" type="button" id="tab-map" data-panel="map" data-i18n="nav.map" disabled></button>
+    <button role="tab" type="button" id="tab-quality" data-panel="quality" data-i18n="nav.quality" disabled></button>
+    <button role="tab" type="button" id="tab-dash" data-panel="dash" data-i18n="nav.dash" disabled></button>
+    <button role="tab" type="button" id="tab-report" data-panel="report" data-i18n="nav.report" disabled></button>
+  </nav>
+
+  <main>
+    <!-- 1 load -->
+    <section class="panel" id="panel-load" role="tabpanel" aria-labelledby="tab-load">
+      <h2 data-i18n="load.title"></h2>
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <p class="big" data-i18n="load.drop"></p>
+        <div class="row">
+          <button id="btn-choose" class="btn" type="button" data-i18n="load.choose"></button>
+          <button id="btn-sample" class="btn secondary" type="button" data-i18n="load.sample"></button>
+        </div>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
+      </div>
+      <p class="hint" data-i18n="load.hint"></p>
+      <p class="hint" data-i18n="load.sampleNote"></p>
+      <p class="hint" data-i18n="load.xlsxNote"></p>
+      <div class="row" id="enc-row" hidden>
+        <label for="enc" data-i18n="load.encoding"></label>
+        <select id="enc">
+          <option value="utf-8" data-i18n="load.enc.utf8"></option>
+          <option value="windows-1256" data-i18n="load.enc.1256"></option>
+          <option value="windows-1252" data-i18n="load.enc.1252"></option>
+        </select>
+      </div>
+      <p id="load-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 2 map -->
+    <section class="panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+      <h2 data-i18n="map.title"></h2>
+      <p class="hint" data-i18n="map.intro"></p>
+      <div class="tablewrap">
+        <table class="maptable">
+          <thead><tr><th data-i18n="map.field"></th><th data-i18n="map.column"></th></tr></thead>
+          <tbody id="map-body"></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <label for="datefmt" data-i18n="map.dateFormat"></label>
+        <select id="datefmt">
+          <option value="auto" data-i18n="map.fmt.auto"></option>
+          <option value="dmy" data-i18n="map.fmt.dmy"></option>
+          <option value="mdy" data-i18n="map.fmt.mdy"></option>
+        </select>
+      </div>
+      <p id="map-warn" class="warn" hidden></p>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="remember" checked> <span data-i18n="map.remember"></span></label>
+        <button id="btn-clear-map" class="btn link" type="button" data-i18n="map.clear"></button>
+      </div>
+      <h3 data-i18n="map.preview"></h3>
+      <div class="tablewrap" id="preview"></div>
+      <div class="row"><button id="btn-map-next" class="btn" type="button" data-i18n="map.apply"></button></div>
+    </section>
+
+    <!-- 3 quality -->
+    <section class="panel" id="panel-quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
+      <h2 data-i18n="q.title"></h2>
+      <p class="hint" data-i18n="q.intro"></p>
+      <p id="q-summary" class="status"></p>
+      <div class="tablewrap" id="q-table"></div>
+      <p id="q-limit" class="warn" hidden></p>
+      <div class="row"><button id="btn-q-next" class="btn" type="button" data-i18n="q.view"></button></div>
+    </section>
+
+    <!-- 4 dashboard -->
+    <section class="panel" id="panel-dash" role="tabpanel" aria-labelledby="tab-dash" hidden>
+      <h2 data-i18n="d.title"></h2>
+      <div id="d-limit" class="warn" hidden><span id="d-limit-text"></span> <button id="btn-d-upgrade" class="btn small" type="button" data-i18n="btn.upgrade"></button></div>
+      <p id="d-nodate" class="hint" hidden data-i18n="d.noDate"></p>
+      <div class="controls">
+        <label for="f-dept" data-i18n="d.dept"></label><select id="f-dept"></select>
+        <label for="f-from" data-i18n="d.from"></label><select id="f-from"></select>
+        <label for="f-to" data-i18n="d.to"></label><select id="f-to"></select>
+        <label for="f-metric" data-i18n="d.metric"></label><select id="f-metric"></select>
+      </div>
+      <section class="tiles" id="tiles" data-i18n-aria="d.tiles"></section>
+      <div class="grid">
+        <div class="card" id="card-trend">
+          <h3 id="t-trend"></h3>
+          <p class="note" data-i18n="d.hover"></p>
+          <div id="c-trend" class="chart" dir="ltr" role="img"></div>
+          <details><summary data-i18n="d.table"></summary><div class="tablewrap" id="tb-trend"></div></details>
+        </div>
+        <div class="card" id="card-comp">
+          <h3 id="t-comp"></h3>
+          <p class="note" data-i18n="d.compNote"></p>
+          <div id="c-comp" class="chart" dir="ltr" role="img"></div>
+          <details><summary data-i18n="d.table"></summary><div class="tablewrap" id="tb-comp"></div></details>
+        </div>
+        <div class="card" id="card-wait">
+          <h3 data-i18n="d.wait"></h3>
+          <p class="note" id="n-wait"></p>
+          <div id="c-wait" class="chart" dir="ltr" role="img"></div>
+          <details><summary data-i18n="d.table"></summary><div class="tablewrap" id="tb-wait"></div></details>
+        </div>
+      </div>
+      <p id="d-empty" class="hint" hidden data-i18n="d.noData"></p>
+    </section>
+
+    <!-- 5 report -->
+    <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <h2 data-i18n="r.title"></h2>
+      <div class="card">
+        <h3 data-i18n="r.opts"></h3>
+        <div class="formgrid">
+          <label for="r-title" data-i18n="r.titleField"></label><input id="r-title" type="text" maxlength="120">
+          <label for="r-org" data-i18n="r.org"></label><input id="r-org" type="text" maxlength="120">
+          <label for="r-note" data-i18n="r.note"></label><textarea id="r-note" rows="2" maxlength="400"></textarea>
+        </div>
+        <p class="hint" data-i18n="r.warn"></p>
+        <fieldset class="sections"><legend data-i18n="r.sections"></legend>
+          <label class="check"><input type="checkbox" id="s-tiles" checked> <span data-i18n="s.tiles"></span></label>
+          <label class="check"><input type="checkbox" id="s-trend" checked> <span data-i18n="s.trend"></span></label>
+          <label class="check"><input type="checkbox" id="s-comp" checked> <span data-i18n="s.comp"></span></label>
+          <label class="check"><input type="checkbox" id="s-wait" checked> <span data-i18n="s.wait"></span></label>
+          <label class="check"><input type="checkbox" id="s-tables"> <span data-i18n="s.tables"></span></label>
+        </fieldset>
+        <div class="row">
+          <button id="btn-print" class="btn" type="button" data-i18n="r.print"></button>
+          <button id="btn-csv" class="btn secondary" type="button" data-i18n="r.csv"></button>
+        </div>
+        <p class="hint" data-i18n="r.printHelp"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="r.templates"></h3>
+        <p class="hint" data-i18n="r.tplHelp"></p>
+        <p id="tpl-lock" class="warn" hidden data-i18n="r.tplPro"></p>
+        <div class="row">
+          <label for="tpl-name" data-i18n="r.tplName"></label><input id="tpl-name" type="text" maxlength="60">
+          <button id="btn-tpl-save" class="btn secondary" type="button" data-i18n="r.tplSave"></button>
+        </div>
+        <ul id="tpl-list" class="tpl"></ul>
+        <p id="tpl-msg" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><span data-i18n="privacy.banner"></span></footer>
+</div>
+
+<dialog id="dlg-licence" aria-labelledby="dlg-title">
+  <h2 id="dlg-title" data-i18n="l.title"></h2>
+  <p id="l-edition" class="status"></p>
+  <p data-i18n="l.compare"></p>
+  <div class="row"><button id="btn-trial" class="btn" type="button" data-i18n="l.trialStart"></button></div>
+  <p class="hint" id="l-trialnote" data-i18n="l.trialNote"></p>
+  <div class="row">
+    <label for="l-key" data-i18n="l.key"></label>
+    <input id="l-key" type="text" autocomplete="off" spellcheck="false" maxlength="100">
+    <button id="btn-activate" class="btn" type="button" data-i18n="l.activate"></button>
+  </div>
+  <div class="row">
+    <a id="l-buy" class="btn secondary" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="l.buy"></a>
+    <button id="btn-remove-lic" class="btn link" type="button" data-i18n="l.remove"></button>
+  </div>
+  <p id="l-msg" class="status" role="status" aria-live="polite"></p>
+  <p class="hint" data-i18n="l.privacy"></p>
+  <div class="row"><button id="btn-dlg-close" class="btn secondary" type="button" data-i18n="btn.close"></button></div>
+</dialog>
+
+<div id="print-report" aria-hidden="true"></div>
+
+<script src="lib/kpi.js"></script>
+<script src="lib/csv.js"></script>
+<script src="lib/xlsx.js"></script>
+<script src="lib/charts.js"></script>
+<script src="lib/license.js"></script>
+<script src="lib/i18n.js"></script>
+<script src="sample/sample-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
