@@ -2,6 +2,15 @@
    The only network request in the product is the optional licence check in lib/license.js. */
 (function () {
 "use strict";
+/* Builds DOM from markup whose dynamic parts were already escaped with esc().
+   Uses DOMParser + replaceChildren instead of innerHTML (AMO linter rule). */
+function setHTML(el, html) {
+  var tag = el.tagName, wrap = tag === "TBODY" ? ["<table><tbody>", "</tbody></table>", "tbody"] : tag === "SELECT" ? ["<select>", "</select>", "select"] : ["", "", null];
+  var doc = new DOMParser().parseFromString("<!doctype html><body>" + wrap[0] + html + wrap[1] + "</body>", "text/html");
+  var src = wrap[2] ? doc.querySelector(wrap[2]) : doc.body;
+  el.replaceChildren.apply(el, Array.prototype.slice.call(src.childNodes).map(function (n) { return document.importNode(n, true); }));
+}
+
 
 var $ = function (id) { return document.getElementById(id); };
 var esc = Charts.esc, fmt = Charts.fmt;
@@ -138,14 +147,14 @@ function renderMap() {
     S.table.headers.forEach(function (name, i) { opts += '<option value="' + i + '"' + (S.map[k] === i ? " selected" : "") + ">" + esc(name) + "</option>"; });
     h += '<tr><th scope="row"><label for="map-' + k + '">' + esc(t("f." + k)) + '</label></th><td><select id="map-' + k + '" data-key="' + k + '">' + opts + "</select></td></tr>";
   });
-  body.innerHTML = h;
+  setHTML(body, h);
   Array.prototype.forEach.call(body.querySelectorAll("select"), function (sel) {
     sel.addEventListener("change", function () { S.map[sel.getAttribute("data-key")] = parseInt(sel.value, 10); saveMapping(); recompute(); });
   });
   $("datefmt").value = S.fmt;
   var p = "<table><thead><tr>" + S.table.headers.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr></thead><tbody>";
   S.table.rows.slice(0, 5).forEach(function (r) { p += "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; });
-  $("preview").innerHTML = p + "</tbody></table>";
+  setHTML($("preview"), p + "</tbody></table>");
   updateMapWarn();
 }
 function updateMapWarn() {
@@ -183,7 +192,7 @@ function renderQuality() {
   });
   h += "</tbody></table>";
   if (!any) h += '<p class="hint">' + esc(t("q.none")) + "</p>";
-  $("q-table").innerHTML = h;
+  setHTML($("q-table"), h);
   Array.prototype.forEach.call($("q-table").querySelectorAll("input[data-fix]"), function (cb) {
     cb.addEventListener("change", function () { S.fixes[cb.getAttribute("data-fix")] = cb.checked; var id = cb.id; recompute(); var again = $(id); if (again) again.focus(); });
   });
@@ -201,7 +210,7 @@ function monthsInRange() { return S.prep.months.filter(function (m) { return (!S
 function fillSelect(sel, items, current, fallback) {
   var html = "";
   items.forEach(function (it) { html += '<option value="' + esc(it.value) + '">' + esc(it.label) + "</option>"; });
-  sel.innerHTML = html;
+  setHTML(sel, html);
   var ok = items.some(function (it) { return it.value === current; });
   sel.value = ok ? current : fallback;
   return sel.value;
@@ -268,7 +277,7 @@ function renderDash() {
   var L = P.meta.limit, showLimit = !isPro() && L.limited;
   $("d-limit").hidden = !showLimit;
   if (showLimit) $("d-limit-text").textContent = t("d.limit", { hm: L.hiddenMonths, hr: L.hiddenRows.toLocaleString("en-US") });
-  $("tiles").innerHTML = tilesHtml(recs);
+  setHTML($("tiles"), tilesHtml(recs));
 
   // trend
   var hasMonths = P.months.length > 0, label = t("m." + def.id);
@@ -276,9 +285,9 @@ function renderDash() {
   if (hasMonths) {
     var pts = trendPoints(def), title = t("d.trend") + ": " + label + " (" + (S.f.dept === "All" ? t("d.all") : S.f.dept) + ")";
     $("t-trend").textContent = title;
-    $("c-trend").innerHTML = Charts.line(pts, { d: def.d, unit: def.unit });
+    setHTML($("c-trend"), Charts.line(pts, { d: def.d, unit: def.unit }));
     $("c-trend").setAttribute("aria-label", title);
-    $("tb-trend").innerHTML = simpleTable([t("t.month"), label], pts.map(function (p) { return [p.label, mFmt(def, p.value)]; }));
+    setHTML($("tb-trend"), simpleTable([t("t.month"), label], pts.map(function (p) { return [p.label, mFmt(def, p.value)]; })));
   }
   // department comparison
   var showComp = S.map.dept >= 0 && P.departments.length > 1;
@@ -286,9 +295,9 @@ function renderDash() {
   if (showComp) {
     var rows = deptRows(def), ctitle = t("d.comp") + ": " + label;
     $("t-comp").textContent = ctitle;
-    $("c-comp").innerHTML = Charts.bars(rows, { d: def.d, unit: def.unit });
+    setHTML($("c-comp"), Charts.bars(rows, { d: def.d, unit: def.unit }));
     $("c-comp").setAttribute("aria-label", ctitle);
-    $("tb-comp").innerHTML = simpleTable([t("t.dept"), label], rows.map(function (r) { return [r.label, mFmt(def, r.value)]; }));
+    setHTML($("tb-comp"), simpleTable([t("t.dept"), label], rows.map(function (r) { return [r.label, mFmt(def, r.value)]; })));
   }
   // wait distribution
   var showWait = S.map.wait >= 0;
@@ -296,9 +305,9 @@ function renderDash() {
   if (showWait) {
     var ag = KPI.aggregate(recs), hist = KPI.waitHistogram(recs);
     $("n-wait").textContent = t("d.waitNote", { median: ag.waitMedian == null ? "n/a" : fmt(ag.waitMedian, 1), p90: ag.waitP90 == null ? "n/a" : fmt(ag.waitP90, 1), n: Math.round(ag.waitN).toLocaleString("en-US") });
-    $("c-wait").innerHTML = Charts.histogram(hist.labels, hist.counts, { overFrom: 4, axis: t("t.bin") });
+    setHTML($("c-wait"), Charts.histogram(hist.labels, hist.counts, { overFrom: 4, axis: t("t.bin") }));
     $("c-wait").setAttribute("aria-label", t("d.wait"));
-    $("tb-wait").innerHTML = simpleTable([t("t.bin"), t("t.visits")], hist.labels.map(function (l, i) { return [l, Math.round(hist.counts[i]).toLocaleString("en-US")]; }));
+    setHTML($("tb-wait"), simpleTable([t("t.bin"), t("t.visits")], hist.labels.map(function (l, i) { return [l, Math.round(hist.counts[i]).toLocaleString("en-US")]; })));
   }
 }
 
@@ -349,7 +358,7 @@ function buildReport() {
 }
 function printReport() {
   if (!S.prep) return;
-  $("print-report").innerHTML = buildReport();
+  setHTML($("print-report"), buildReport());
   window.print();
 }
 function downloadCsv() {
@@ -371,7 +380,7 @@ function renderTemplates() {
   var list = getTemplates(), ul = $("tpl-list"), pro = isPro();
   $("tpl-lock").hidden = pro;
   $("btn-tpl-save").disabled = !pro; $("tpl-name").disabled = !pro;
-  ul.innerHTML = "";
+  setHTML(ul, "");
   if (!list.length) { var li0 = document.createElement("li"); li0.textContent = t("r.tplNone"); ul.appendChild(li0); return; }
   list.forEach(function (tp, i) {
     var li = document.createElement("li"), sp = document.createElement("span");
@@ -482,7 +491,7 @@ function init() {
   $("btn-csv").addEventListener("click", downloadCsv);
   $("btn-tpl-save").addEventListener("click", saveTemplate);
   $("r-title").addEventListener("input", function () { $("r-title").removeAttribute("data-auto"); });
-  window.addEventListener("afterprint", function () { $("print-report").innerHTML = ""; });
+  window.addEventListener("afterprint", function () { setHTML($("print-report"), ""); });
 
   renderTemplates();
   showPanel("load");
